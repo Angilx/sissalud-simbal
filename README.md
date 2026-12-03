@@ -1,6 +1,6 @@
 # SisSalud Simbal
 
-Módulo de software libre y local para el registro de pacientes, programación de citas y generación de reportes del **Centro de Salud de Simbal** (Trujillo, La Libertad).
+Módulo de software libre y local para el registro de pacientes, programación de citas y generación de reportes del **Centro de Salud de Simbal** (Trujillo, La Libertad).---
 
 ## Estructura del proyecto
 - `src/modelos.py`: Clases `Persona`, `Paciente`, `ProfesionalSalud` y `Cita` con protección de datos personales (Ley N.° 29733).
