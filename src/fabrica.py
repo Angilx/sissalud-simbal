@@ -14,10 +14,10 @@ class FabricaEntidades:
         if not nombre or len(nombre.strip()) < 3:
             raise ValueError("El nombre debe tener al menos 3 caracteres.")
         doc_limpio = documento.strip()
-        if not doc_limpio.isdigit() or len(doc_limpio) not in (8, 9):
+        if not (doc_limpio.isascii() and doc_limpio.isdigit()) or len(doc_limpio) not in (8, 9):
             raise ValueError("El documento debe contener 8 o 9 dígitos numéricos.")
         tel_limpio = telefono.strip()
-        if not tel_limpio.isdigit() or len(tel_limpio) != 9:
+        if not (tel_limpio.isascii() and tel_limpio.isdigit()) or len(tel_limpio) != 9:
             raise ValueError("El teléfono debe contener exactamente 9 dígitos.")
         if not caserio or not caserio.strip():
             raise ValueError("El caserío o sector de procedencia es obligatorio.")

@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 datos_simbal.json
 datos_demo_simbal.json
+*.tmp

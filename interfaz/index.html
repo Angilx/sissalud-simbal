@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SisSalud Simbal</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f2f6f6; color: #1f2d2d; }
+  header { background: #0f6e66; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header p { margin: 2px 0 0; font-size: .85rem; opacity: .85; }
+  main { max-width: 960px; margin: 20px auto; padding: 0 14px; }
+  .tarjeta { background: #fff; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 12px; font-size: 1.1rem; color: #0f6e66; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; font-weight: 600; }
+  input, select { padding: 9px; font: inherit; font-weight: 400; border: 1px solid #b9cccc; border-radius: 6px; width: 100%; background: #fff; }
+  button { padding: 10px 16px; font: inherit; border: 0; border-radius: 6px; background: #0f6e66; color: #fff; cursor: pointer; }
+  button:hover { filter: brightness(1.12); }
+  button.claro { background: #fff; color: #0f6e66; }
+  button.peligro { background: #b3372f; }
+  button.chico { padding: 5px 10px; font-size: .85rem; margin: 2px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  nav button { background: #dcebe9; color: #1f2d2d; }
+  nav button.activo { background: #0f6e66; color: #fff; }
+  .desplazable { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2ecec; vertical-align: top; }
+  th { background: #eef5f4; }
+  td:first-child { white-space: nowrap; }
+  #aviso { position: sticky; top: 8px; z-index: 5; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; background: #dff3e4; border: 1px solid #7cc18e; }
+  #aviso.error { background: #fde8e6; border-color: #df8d86; }
+  #acceso { max-width: 380px; margin: 40px auto; }
+  #acceso form { grid-template-columns: 1fr; }
+  .nota { font-size: .85rem; color: #566b6b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SisSalud Simbal</h1>
+    <p>Centro de Salud de Simbal · Pacientes, citas y reportes</p>
+  </div>
+  <button id="salir" class="claro" hidden>Cerrar sesión</button>
+</header>
+
+<main>
+  <div id="aviso" role="status" hidden></div>
+
+  <!-- Control de acceso -->
+  <section id="acceso" class="tarjeta" hidden>
+    <h2>Ingresar</h2>
+    <p class="nota">Escriba su usuario y contraseña.</p>
+    <form id="form-acceso">
+      <label>Usuario <input name="usuario" required autocomplete="username"></label>
+      <label>Contraseña <input type="password" name="clave" required autocomplete="current-password"></label>
+      <button>Ingresar</button>
+    </form>
+  </section>
+
+  <div id="sistema" hidden>
+    <nav>
+      <button data-vista="pacientes" class="activo">Pacientes</button>
+      <button data-vista="profesionales">Profesionales</button>
+      <button data-vista="citas">Citas</button>
+      <button data-vista="reportes">Reportes</button>
+    </nav>
+
+    <section id="vista-pacientes">
+      <div class="tarjeta">
+        <h2>Registrar paciente</h2>
+        <form data-ruta="/api/pacientes">
+          <label>Apellidos y nombres <input name="nombre" required minlength="3"></label>
+          <label>Documento (8 o 9 dígitos) <input name="documento" required pattern="[0-9]{8,9}" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <label>Teléfono (9 dígitos) <input name="telefono" required pattern="[0-9]{9}" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <label>Caserío o sector <input name="caserio" required></label>
+          <button>Guardar paciente</button>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <h2>Buscar por documento</h2>
+        <form id="form-buscar">
+          <label>Documento <input name="documento" required inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <button>Buscar</button>
+        </form>
+        <div class="desplazable" id="resultado-busqueda"></div>
+      </div>
+      <div class="tarjeta"><h2>Pacientes registrados</h2><div class="desplazable" id="tabla-pacientes"></div></div>
+    </section>
+
+    <section id="vista-profesionales" hidden>
+      <div class="tarjeta">
+        <h2>Registrar profesional de salud</h2>
+        <form data-ruta="/api/profesionales">
+          <label>Apellidos y nombres <input name="nombre" required minlength="3"></label>
+          <label>Documento (8 o 9 dígitos) <input name="documento" required pattern="[0-9]{8,9}" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <label>Teléfono (9 dígitos) <input name="telefono" required pattern="[0-9]{9}" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <label>Caserío o sede <input name="caserio" required></label>
+          <label>Especialidad <input name="especialidad" required placeholder="Ej. Medicina General"></label>
+          <button>Guardar profesional</button>
+        </form>
+      </div>
+      <div class="tarjeta"><h2>Profesionales registrados</h2><div class="desplazable" id="tabla-profesionales"></div></div>
+    </section>
+
+    <section id="vista-citas" hidden>
+      <div class="tarjeta">
+        <h2>Programar cita</h2>
+        <form data-ruta="/api/citas">
+          <label>Documento del paciente <input name="documento" required inputmode="numeric" maxlength="9" autocomplete="off"></label>
+          <label>Profesional <select name="id_profesional" id="lista-profesionales" required></select></label>
+          <label>Fecha y hora <input type="datetime-local" name="fecha_hora" required></label>
+          <label>Motivo de consulta <input name="motivo" required></label>
+          <button>Programar cita</button>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <h2>Citas</h2>
+        <p class="nota">Una cita se puede marcar como atendida desde el mismo día en que está programada.</p>
+        <div class="desplazable" id="tabla-citas"></div>
+      </div>
+    </section>
+
+    <section id="vista-reportes" hidden>
+      <p class="nota">Los reportes no cuentan las citas canceladas.</p>
+      <div class="tarjeta"><h2>Citas por especialidad</h2><div class="desplazable" id="reporte-especialidad"></div></div>
+      <div class="tarjeta"><h2>Citas por mes</h2><div class="desplazable" id="reporte-mes"></div></div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  let token = "";
+  let temporizador;
+
+  function avisar(mensaje, esError = false) {
+    const aviso = $("#aviso");
+    aviso.textContent = mensaje;
+    aviso.className = esError ? "error" : "";
+    aviso.hidden = false;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => (aviso.hidden = true), 6000);
+  }
+
+  // Envía una petición al servidor local y devuelve la respuesta
+  async function pedir(ruta, datos) {
+    const opciones = { headers: { "X-Token": token } };
+    if (datos) {
+      opciones.method = "POST";
+      opciones.headers["Content-Type"] = "application/json";
+      opciones.body = JSON.stringify(datos);
+    }
+    let respuesta;
+    try {
+      respuesta = await fetch(ruta, opciones);
+    } catch {
+      throw new Error("No hay conexión con el sistema. Verifique que web.py siga abierto.");
+    }
+    const cuerpo = await respuesta.json();
+    if (!respuesta.ok) {
+      if (respuesta.status === 401 && ruta !== "/api/entrar") mostrarAcceso();
+      throw new Error(cuerpo.error);
+    }
+    return cuerpo;
+  }
+
+  function mostrarAcceso() {
+    token = "";
+    // Borra los datos visibles al cerrar la sesión
+    document.querySelectorAll(".desplazable").forEach((caja) => caja.replaceChildren());
+    document.querySelectorAll("form").forEach((formulario) => formulario.reset());
+    $("#sistema").hidden = true;
+    $("#salir").hidden = true;
+    $("#acceso").hidden = false;
+  }
+
+  // Crea una tabla usando textContent, para que ningún dato se interprete como HTML
+  function pintarTabla(destino, titulos, filas) {
+    const caja = $(destino);
+    caja.replaceChildren();
+    if (!filas.length) {
+      const vacio = document.createElement("p");
+      vacio.className = "nota";
+      vacio.textContent = "Todavía no hay registros.";
+      caja.append(vacio);
+      return;
+    }
+    const tabla = document.createElement("table");
+    const cabecera = tabla.createTHead().insertRow();
+    titulos.forEach((titulo) => {
+      const celda = document.createElement("th");
+      celda.textContent = titulo;
+      cabecera.append(celda);
+    });
+    const cuerpo = tabla.createTBody();
+    filas.forEach((fila) => {
+      const tr = cuerpo.insertRow();
+      fila.forEach((valor) => tr.insertCell().append(valor));
+    });
+    caja.append(tabla);
+  }
+
+  function boton(texto, clase, accion) {
+    const elemento = document.createElement("button");
+    elemento.type = "button";
+    elemento.textContent = texto;
+    elemento.className = "chico " + clase;
+    elemento.addEventListener("click", accion);
+    return elemento;
+  }
+
+  function hoy() {
+    const ahora = new Date();
+    return new Date(ahora - ahora.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  async function cambiarCita(accion, id) {
+    if (accion === "cancelar" && !confirm(`¿Cancelar la cita ${id}?`)) return;
+    try {
+      const { mensaje } = await pedir(`/api/citas/${accion}`, { id_cita: id });
+      await actualizar();
+      avisar(mensaje);
+    } catch (error) {
+      avisar(error.message, true);
+    }
+  }
+
+  const columnasPaciente = ["Código", "Nombre", "Documento", "Teléfono", "Caserío", "Registro"];
+  const filaPaciente = (p) => [p.id_paciente, p.nombre, p.documento, p.telefono, p.caserio, p.fecha_registro];
+
+  async function actualizar() {
+    const datos = await pedir("/api/datos");
+    pintarTabla("#tabla-pacientes", columnasPaciente, datos.pacientes.map(filaPaciente));
+    pintarTabla("#tabla-profesionales", ["Código", "Nombre", "Especialidad", "Documento"],
+      datos.profesionales.map((p) => [p.id_profesional, p.nombre, p.especialidad, p.documento]));
+
+    const lista = $("#lista-profesionales");
+    const elegido = lista.value;
+    const inicial = datos.profesionales.length ? "Seleccione…" : "Primero registre un profesional";
+    lista.replaceChildren(new Option(inicial, ""));
+    datos.profesionales.filter((p) => p.activo).forEach((p) =>
+      lista.add(new Option(`${p.nombre} (${p.especialidad})`, p.id_profesional)));
+    lista.value = elegido;
+
+    pintarTabla("#tabla-citas", ["Código", "Fecha", "Paciente", "Atiende", "Motivo", "Estado", "Acciones"],
+      datos.citas.map((c) => {
+        const acciones = document.createElement("div");
+        if (c.estado === "PROGRAMADA") {
+          if (c.fecha.slice(0, 10) <= hoy().slice(0, 10)) {
+            acciones.append(boton("Atendida", "", () => cambiarCita("atender", c.id_cita)));
+          }
+          acciones.append(boton("Cancelar", "peligro", () => cambiarCita("cancelar", c.id_cita)));
+        }
+        return [c.id_cita, c.fecha, `${c.paciente} (${c.documento})`,
+                `${c.profesional} · ${c.especialidad}`, c.motivo, c.estado, acciones];
+      }));
+
+    pintarTabla("#reporte-especialidad", ["Especialidad", "Citas"],
+      Object.entries(datos.por_especialidad).map(([nombre, total]) => [nombre, String(total)]));
+    pintarTabla("#reporte-mes", ["Mes", "Citas"],
+      Object.entries(datos.por_mes).sort().map(([mes, total]) => [mes, String(total)]));
+    $("input[type=datetime-local]").min = hoy();
+  }
+
+  $("#form-acceso").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const formulario = evento.target;
+    try {
+      const datos = Object.fromEntries(new FormData(formulario));
+      token = (await pedir("/api/entrar", datos)).token;
+      formulario.reset();
+      await actualizar();
+      $("#acceso").hidden = true;
+      $("#sistema").hidden = false;
+      $("#salir").hidden = false;
+      $("#aviso").hidden = true;
+    } catch (error) {
+      avisar(error.message, true);
+    }
+  });
+
+  document.querySelectorAll("form[data-ruta]").forEach((formulario) => {
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      try {
+        const datos = Object.fromEntries(new FormData(formulario));
+        const { mensaje } = await pedir(formulario.dataset.ruta, datos);
+        formulario.reset();
+        await actualizar();
+        avisar(mensaje);
+      } catch (error) {
+        avisar(error.message, true);
+      }
+    });
+  });
+
+  $("#form-buscar").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    try {
+      const { paciente } = await pedir("/api/buscar", Object.fromEntries(new FormData(evento.target)));
+      pintarTabla("#resultado-busqueda", columnasPaciente, [filaPaciente(paciente)]);
+    } catch (error) {
+      $("#resultado-busqueda").replaceChildren();
+      avisar(error.message, true);
+    }
+  });
+
+  document.querySelectorAll("nav button").forEach((pestana) => {
+    pestana.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((otra) => {
+        otra.classList.toggle("activo", otra === pestana);
+        $(`#vista-${otra.dataset.vista}`).hidden = otra !== pestana;
+      });
+    });
+  });
+
+  $("#salir").addEventListener("click", async () => {
+    try { await pedir("/api/salir", {}); } catch { /* la sesión ya había terminado */ }
+    mostrarAcceso();
+  });
+
+  mostrarAcceso();
+</script>
+</body>
+</html>

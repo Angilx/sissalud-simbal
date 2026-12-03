@@ -4,6 +4,7 @@ from src.modelos import Persona, Paciente, ProfesionalSalud, Cita
 from src.fabrica import FabricaEntidades
 from src.gestor import GestorClinico
 from src.reportes import GeneradorReportes
+from src.seguridad import CofreLocal, ErrorAcceso
 
 __all__ = [
     "Persona",
@@ -13,4 +14,6 @@ __all__ = [
     "FabricaEntidades",
     "GestorClinico",
     "GeneradorReportes",
+    "CofreLocal",
+    "ErrorAcceso",
 ]

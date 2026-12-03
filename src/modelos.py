@@ -70,7 +70,7 @@ class Paciente(Persona):
         salt: str | None = None,
     ) -> None:
         super().__init__(nombre, documento, telefono, caserio, salt=salt)
-        self.id_paciente = id_paciente.strip()
+        self.id_paciente = id_paciente.strip().upper()
         self.fecha_registro = fecha_registro or datetime.now().strftime("%Y-%m-%d")
 
     def resumen(self) -> dict:
@@ -106,7 +106,7 @@ class Paciente(Persona):
         instancia._ultimos4_documento = datos["ultimos4_documento"]
         instancia._hash_telefono = datos["hash_telefono"]
         instancia._ultimos4_telefono = datos["ultimos4_telefono"]
-        instancia.id_paciente = datos["id_paciente"]
+        instancia.id_paciente = datos["id_paciente"].strip().upper()
         instancia.fecha_registro = datos["fecha_registro"]
         return instancia
 
@@ -126,7 +126,7 @@ class ProfesionalSalud(Persona):
         salt: str | None = None,
     ) -> None:
         super().__init__(nombre, documento, telefono, caserio, salt=salt)
-        self.id_profesional = id_profesional.strip()
+        self.id_profesional = id_profesional.strip().upper()
         self.especialidad = especialidad.strip()
         self.activo = activo
 
@@ -163,7 +163,7 @@ class ProfesionalSalud(Persona):
         instancia._ultimos4_documento = datos["ultimos4_documento"]
         instancia._hash_telefono = datos["hash_telefono"]
         instancia._ultimos4_telefono = datos["ultimos4_telefono"]
-        instancia.id_profesional = datos["id_profesional"]
+        instancia.id_profesional = datos["id_profesional"].strip().upper()
         instancia.especialidad = datos["especialidad"]
         instancia.activo = datos["activo"]
         return instancia
@@ -185,23 +185,28 @@ class Cita:
     ) -> None:
         if estado not in self.ESTADOS_VALIDOS:
             raise ValueError(f"Estado de cita inválido: {estado}")
-        self.id_cita = id_cita.strip()
+        self.id_cita = id_cita.strip().upper()
         self.paciente = paciente
         self.profesional = profesional
         self.fecha_hora = fecha_hora
         self.motivo = motivo.strip()
         self.estado = estado
 
+    def _exigir_programada(self, accion: str) -> None:
+        """Impide cambiar citas que ya fueron atendidas o canceladas."""
+        if self.estado != "PROGRAMADA":
+            raise ValueError(
+                f"No se puede {accion} la cita {self.id_cita}: ya está {self.estado}."
+            )
+
     def cancelar(self) -> None:
-        """Cambia el estado de la cita a CANCELADA."""
-        if self.estado == "ATENDIDA":
-            raise ValueError("No se puede cancelar una cita que ya fue atendida.")
+        """Cambia el estado de una cita PROGRAMADA a CANCELADA."""
+        self._exigir_programada("cancelar")
         self.estado = "CANCELADA"
 
     def marcar_atendida(self) -> None:
-        """Cambia el estado de la cita a ATENDIDA."""
-        if self.estado == "CANCELADA":
-            raise ValueError("No se puede atender una cita cancelada.")
+        """Cambia el estado de una cita PROGRAMADA a ATENDIDA."""
+        self._exigir_programada("atender")
         self.estado = "ATENDIDA"
 
     def es_activa(self) -> bool:
